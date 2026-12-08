@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  HOD
+  HR
+  EXECUTIVE_CHAIRPERSON
+}
+
+enum EmployeeCategory {
+  NON_EXECUTIVE
+  EXECUTIVE_MANAGEMENT
+}
+
+enum LeaveCategory {
+  ANNUAL
+  SICK
+  SPECIAL
+  MATERNITY
+  UNPAID
+  STUDY
+  OTHER
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  AWAITING_HOD_RECOMMENDATION
+  HOD_RECOMMENDED
+  HOD_NOT_RECOMMENDED
+  AWAITING_HR_REVIEW
+  HR_APPROVED
+  HR_DECLINED
+  AWAITING_EXECUTIVE_APPROVAL
+  EXECUTIVE_APPROVED
+  EXECUTIVE_DECLINED
+  PENDING_HR_PROCESSING
+  RECORDED_IN_BELINA
+}
+
+model User {
+  id            String        @id @default(cuid())
+  employeeNo    String        @unique
+  name          String
+  email         String        @unique
+  passwordHash  String
+  role          Role
+  departmentId  String?
+  department    Department?   @relation(fields: [departmentId], references: [id])
+  applications  LeaveApplication[] @relation("Applicant")
+  actions       ApplicationAction[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Department {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  users        User[]
+  applications LeaveApplication[]
+}
+
+model LeaveApplication {
+  id                String             @id @default(cuid())
+  reference         String             @unique
+  applicantId       String
+  applicant         User               @relation("Applicant", fields: [applicantId], references: [id])
+  departmentId      String
+  department        Department         @relation(fields: [departmentId], references: [id])
+  employeeCategory  EmployeeCategory
+  leaveCategory     LeaveCategory
+  startDate         DateTime
+  endDate           DateTime
+  resumptionDate    DateTime
+  daysRequested     Int
+  reason            String?
+  contactAddress    String?
+  contactNumber     String?
+  supportingDocumentUrl String?
+  status            ApplicationStatus
+  belinaReference   String?
+  actions           ApplicationAction[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model ApplicationAction {
+  id            String            @id @default(cuid())
+  applicationId String
+  application   LeaveApplication  @relation(fields: [applicationId], references: [id])
+  actorId       String
+  actor         User              @relation(fields: [actorId], references: [id])
+  action        String
+  decision      String?
+  comments      String?
+  createdAt     DateTime          @default(now())
+}
