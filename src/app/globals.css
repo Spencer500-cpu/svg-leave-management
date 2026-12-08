@@ -20,3 +20,20 @@ body {
 }
 
 * { box-sizing: border-box; }
+
+@media print {
+  body * { visibility: hidden !important; }
+  .print-backdrop { position: static !important; background: #fff !important; }
+  .print-panel, .print-panel * { visibility: visible !important; }
+  .print-panel {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  .no-print { display: none !important; }
+}
