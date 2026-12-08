@@ -33,6 +33,12 @@ const categoryLabels: Record<string, string> = {
 const roleLabels: Record<Role, string> = {
   EMPLOYEE: "Employee", HOD: "Head of Department", HR: "Human Resources", EXECUTIVE_CHAIRPERSON: "Executive Chairperson",
 };
+const signInOptions = [
+  { role: "HOD", title: "HOD", description: "Department leave recommendations", Icon: Users },
+  { role: "EXECUTIVE_CHAIRPERSON", title: "EXECUTIVE", description: "Executive leave approvals", Icon: ClipboardList },
+  { role: "EMPLOYEE", title: "EMPLOYEE", description: "Leave applications and balances", Icon: UserRound },
+  { role: "HR", title: "HR", description: "Human Resources and leave records", Icon: ShieldCheck },
+] satisfies Array<{ role: Role; title: string; description: string; Icon: typeof UserRound }>;
 const statusLabels: Record<string, string> = {
   AWAITING_HOD_RECOMMENDATION: "Awaiting HOD recommendation",
   HOD_RECOMMENDED: "HOD recommended · awaiting HR",
@@ -238,23 +244,53 @@ function Centered({ children }: { children: React.ReactNode }) {
 }
 
 function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  return <Centered><form onSubmit={async (event) => {
-    event.preventDefault(); setBusy(true); setError("");
-    try { await api("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) }); await onSignedIn(); }
-    catch (issue) { setError(issue instanceof Error ? issue.message : "Sign-in failed."); }
-    finally { setBusy(false); }
-  }} className="w-full max-w-md rounded-2xl border border-[#dfe7e3] bg-white p-8 shadow-sm">
-    <div className="mb-6 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-[#155e54] font-bold text-white">SV</div><div><div className="text-sm font-bold tracking-wide">SWAN VALLEY</div><div className="text-xs text-[#718079]">Digital Leave Management</div></div></div>
-    <h1 className="text-2xl font-bold">Sign in</h1><p className="mt-2 text-sm text-[#718079]">Use your employee account to access leave applications.</p>
-    {error && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{error}</p>}
-    <label className="mt-5 block text-sm font-medium">Work email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
-    <label className="mt-4 block text-sm font-medium">Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
-    <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#155e54] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Signing in…" : "Sign in securely"}</button>
-  </form></Centered>;
+  const selectedOption = signInOptions.find((option) => option.role === selectedRole);
+  return <Centered><section className="w-full max-w-2xl rounded-2xl border border-[#dfe7e3] bg-white p-8 shadow-sm">
+    <div className="mb-7 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-[#155e54] font-bold text-white">SV</div><div><div className="text-sm font-bold tracking-wide">SWAN VALLEY</div><div className="text-xs text-[#718079]">Digital Leave Management</div></div></div>
+    {!selectedRole ? <>
+      <h1 className="text-2xl font-bold">Who is signing in?</h1>
+      <p className="mt-2 text-sm text-[#718079]">Choose your role to continue with your work account.</p>
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        {signInOptions.map(({ role, title, description, Icon }) => <button
+          key={role}
+          type="button"
+          onClick={() => { setSelectedRole(role); setError(""); }}
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-[#dce5e1] p-4 text-left transition hover:border-[#155e54] hover:bg-[#f4f8f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e54]"
+        >
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#e7f1ee] text-[#155e54]"><Icon size={20} /></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-[#718079]">{description}</span></span>
+          <ChevronRight size={18} className="shrink-0 text-[#718079]" />
+        </button>)}
+      </div>
+    </> : <form onSubmit={async (event) => {
+      event.preventDefault(); setBusy(true); setError("");
+      try {
+        await api("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password, role: selectedRole }),
+        });
+        await onSignedIn();
+      } catch (issue) {
+        setError(issue instanceof Error ? issue.message : "Sign-in failed.");
+      } finally {
+        setBusy(false);
+      }
+    }}>
+      <button type="button" onClick={() => { setSelectedRole(null); setPassword(""); setError(""); }} className="mb-5 text-sm font-medium text-[#155e54] hover:underline">← Choose a different role</button>
+      <h1 className="text-2xl font-bold">Sign in as {selectedOption?.title}</h1>
+      <p className="mt-2 text-sm text-[#718079]">Use your registered work email and password.</p>
+      {error && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{error}</p>}
+      <label className="mt-5 block text-sm font-medium">Work email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
+      <label className="mt-4 block text-sm font-medium">Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
+      <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#155e54] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Signing in…" : "Sign in securely"}</button>
+    </form>}
+  </section></Centered>;
 }
 
 function PasswordScreen({ user, onChanged }: { user: User; onChanged: () => Promise<void> }) {

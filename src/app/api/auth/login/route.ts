@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { createSession, sessionCookie } from "@/lib/auth";
+import { createSession, sessionCookie, type UserRole } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { jsonError, HttpError, requireSameOrigin, requestJson } from "@/lib/http";
 import { verifyPassword } from "@/lib/password";
@@ -23,8 +23,8 @@ export async function POST(request: Request) {
     }
 
     const result = await query<{
-      id: string; password_hash: string; active: boolean; must_change_password: boolean;
-    }>("SELECT id, password_hash, active, must_change_password FROM users WHERE lower(email) = $1", [email]);
+      id: string; password_hash: string; active: boolean; must_change_password: boolean; role: UserRole;
+    }>("SELECT id, password_hash, active, must_change_password, role FROM users WHERE lower(email) = $1", [email]);
     const account = result.rows[0];
     const valid = account ? await verifyPassword(parsed.data.password, account.password_hash) : false;
     if (!account || !account.active || !valid) {
@@ -41,6 +41,9 @@ export async function POST(request: Request) {
     }
 
     await query("DELETE FROM login_attempts WHERE email_hash = $1", [emailHash]);
+    if (account.role !== parsed.data.role) {
+      throw new HttpError(403, "This account does not match the selected sign-in role.");
+    }
     const session = await createSession(account.id);
     const response = Response.json({ mustChangePassword: account.must_change_password });
     response.headers.append("Set-Cookie", sessionCookie(session.token, session.expiresAt));
