@@ -5,6 +5,7 @@ A role-based leave application and approval system built with Next.js, PostgreSQ
 ## What it includes
 
 - Employee accounts, leave applications, supporting documents, and leave-balance visibility.
+- Employees select an active HOD in their department when submitting non-executive leave; only that HOD receives the request and sees it in their recommendation queue.
 - HOD recommendations for non-executive employees, followed by HR decisions.
 - HR review and Executive Chairperson decisions for executive-management applications.
 - HR account onboarding, audited leave-balance updates, application history, and print views.
@@ -94,7 +95,7 @@ The test suite covers workflow state transitions. A live PostgreSQL service and 
 
 ## Deployment
 
-For Vercel, connect the GitHub repository and add `DATABASE_URL`, `DATABASE_SSL`, and any SMTP variables to the project’s environment-variable settings. Use a managed PostgreSQL database reachable from the deployment. Run `npm run db:migrate` against that database before serving the app, and provision the initial HR account with `npm run db:create-hr` using private environment values. Do not add production credentials to Git or the repository’s `.env.example`.
+For Vercel, connect the GitHub repository and add `DATABASE_URL`, `DATABASE_SSL`, and any SMTP variables to the project’s environment-variable settings. Use a managed PostgreSQL database reachable from the deployment. Run `npm run db:migrate` against that database after updating the app and before serving it; this applies migration `003_application_hod_assignment.sql` for employee-selected HOD routing. For demo mode, run migrations against the isolated demo database using `DEMO_MODE=true` and `DEMO_DATABASE_URL`. Provision the initial HR account with `npm run db:create-hr` using private environment values. Do not add production credentials to Git or the repository’s `.env.example`.
 
 The current application needs a production PostgreSQL database; a successful static build by itself does not make the database-backed workflows operational.
 

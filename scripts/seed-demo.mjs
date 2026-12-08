@@ -57,21 +57,22 @@ try {
     }
 
     const samples = [
-      { reference: "DEMO-2027-001", applicant: "EMPLOYEE", category: "NON_EXECUTIVE", leave: "ANNUAL", start: "2027-01-11", end: "2027-01-15", resumes: "2027-01-18", days: 5, status: "AWAITING_HOD_RECOMMENDATION", reason: "Sample annual leave request for the demo." },
-      { reference: "DEMO-2027-002", applicant: "EXECUTIVE_CHAIRPERSON", category: "EXECUTIVE_MANAGEMENT", leave: "ANNUAL", start: "2027-02-01", end: "2027-02-03", resumes: "2027-02-04", days: 3, status: "AWAITING_HR_REVIEW", reason: "Sample executive leave request for the demo." },
+      { reference: "DEMO-2027-001", applicant: "EMPLOYEE", hod: "HOD", category: "NON_EXECUTIVE", leave: "ANNUAL", start: "2027-01-11", end: "2027-01-15", resumes: "2027-01-18", days: 5, status: "AWAITING_HOD_RECOMMENDATION", reason: "Sample annual leave request for the demo." },
+      { reference: "DEMO-2027-002", applicant: "EXECUTIVE_CHAIRPERSON", hod: null, category: "EXECUTIVE_MANAGEMENT", leave: "ANNUAL", start: "2027-02-01", end: "2027-02-03", resumes: "2027-02-04", days: 3, status: "AWAITING_HR_REVIEW", reason: "Sample executive leave request for the demo." },
     ];
 
     for (const sample of samples) {
       const { rows } = await client.query(
         `INSERT INTO leave_applications (
-           reference, applicant_id, department_id, employee_category, leave_category,
+           reference, applicant_id, department_id, hod_user_id, employee_category, leave_category,
            start_date, end_date, resumption_date, days_requested, balance_before,
            projected_balance, reason, status
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,20,$10,$11,$12)
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,20,$11,$12,$13)
          ON CONFLICT (reference) DO NOTHING
          RETURNING id`,
         [
-          sample.reference, userIds.get(sample.applicant), departmentId, sample.category,
+          sample.reference, userIds.get(sample.applicant), departmentId,
+          sample.hod ? userIds.get(sample.hod) : null, sample.category,
           sample.leave, sample.start, sample.end, sample.resumes, sample.days, 20 - sample.days,
           sample.reason, sample.status,
         ],

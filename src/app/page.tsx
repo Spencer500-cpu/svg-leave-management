@@ -20,10 +20,12 @@ type Application = {
   contactAddress: string; contactNumber: string; status: string; belinaReference: string | null;
   createdAt: string; employeeName: string; employeeNo: string; employeeEmail: string;
   jobTitle: string; nationalId: string; workLocation: string; departmentName: string;
+  hodName: string | null;
   hasAttachment: boolean; attachmentId: string | null;
 };
 type TimelineAction = { action: string; decision: string | null; comments: string; createdAt: string; actorName: string; actorRole: Role };
 type UserAccount = { id: string; employeeNo: string; name: string; email: string; role: Role; employeeCategory: string; departmentName: string | null };
+type HODOption = { id: string; name: string; departmentName: string | null };
 type SessionData = { user: User | null; balances?: Array<{ leave_category: string; leave_year: number; balance_days: string }> };
 
 const categoryLabels: Record<string, string> = {
@@ -64,6 +66,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 export default function Home() {
   const [user, setUser] = useState<User | null>(null);
   const [balances, setBalances] = useState<SessionData["balances"]>([]);
+  const [hods, setHods] = useState<HODOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [view, setView] = useState("Dashboard");
@@ -82,6 +85,12 @@ export default function Home() {
       const data = await api<SessionData>("/api/auth/session");
       setUser(data.user);
       setBalances(data.balances || []);
+      if (data.user?.role === "EMPLOYEE" && data.user.employeeCategory === "NON_EXECUTIVE" && !data.user.mustChangePassword) {
+        const hodData = await api<{ hods: HODOption[] }>("/api/hods");
+        setHods(hodData.hods);
+      } else {
+        setHods([]);
+      }
     } catch (issue) {
       setError(issue instanceof Error ? issue.message : "Could not load your account.");
     } finally {
@@ -134,6 +143,7 @@ export default function Home() {
     try {
       await api("/api/auth/logout", { method: "POST" });
       setUser(null);
+      setHods([]);
       setApplications([]);
       setView("Dashboard");
     } catch (issue) {
@@ -227,7 +237,7 @@ export default function Home() {
             {user.role === "EMPLOYEE" && <button onClick={() => setView("New application")} className="flex items-center gap-2 rounded-lg bg-[#155e54] px-4 py-3 text-sm font-semibold text-white"><Plus size={18} /> Apply for leave</button>}
           </div>
 
-          {view === "New application" && <LeaveApplicationForm user={user} onCancel={() => setView("Dashboard")} onCreated={async () => { setView("My applications"); setNotice("Leave application submitted and routed to the correct reviewer."); await loadApplications(); }} />}
+          {view === "New application" && <LeaveApplicationForm user={user} hods={hods} onCancel={() => setView("Dashboard")} onCreated={async () => { setView("My applications"); setNotice("Leave application submitted and routed to the correct reviewer."); await loadApplications(); }} />}
           {view === "Staff & balances" && user.role === "HR" && <HRAdmin accounts={accounts} onCreated={async (temporaryPassword) => { setNotice(`Account created. Temporary password: ${temporaryPassword} — share it with the employee securely. They must change it at first sign-in.`); await loadAdmin(); }} onBalanceSaved={async () => { setNotice("Leave balance updated and recorded in the audit trail."); await loadSession(); }} />}
           {view === "Leave balance" && user.role === "EMPLOYEE" && <BalanceView balances={balances || []} />}
           {showApplicationList && <ApplicationList applications={visibleApplications} user={user} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} onOpen={openApplication} />}
@@ -432,8 +442,9 @@ function BalanceView({ balances }: { balances: NonNullable<SessionData["balances
   </section>;
 }
 
-function LeaveApplicationForm({ user, onCancel, onCreated }: { user: User; onCancel: () => void; onCreated: () => Promise<void> }) {
+function LeaveApplicationForm({ user, hods, onCancel, onCreated }: { user: User; hods: HODOption[]; onCancel: () => void; onCreated: () => Promise<void> }) {
   const [category, setCategory] = useState("ANNUAL");
+  const [hodUserId, setHodUserId] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return <form onSubmit={async (event) => {
@@ -448,6 +459,7 @@ function LeaveApplicationForm({ user, onCancel, onCreated }: { user: User; onCan
     <div><h2 className="font-bold">Employee details</h2><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><Info label="Full name" value={user.name} /><Info label="Employee number" value={user.employeeNo} /><Info label="Department" value={user.departmentName || "Not assigned"} /><Info label="Designation" value={user.jobTitle || "Not recorded"} /></div><p className="mt-3 text-xs text-[#718079]">These details come from your account profile. Ask HR to correct any errors.</p></div>
     <div><h2 className="mb-3 font-bold">Leave request</h2><div className="grid gap-4 sm:grid-cols-2">
       <label className="text-sm sm:col-span-2">Leave category<select name="leaveCategory" value={category} onChange={(e) => setCategory(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3">{Object.entries(categoryLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
+      {user.employeeCategory === "NON_EXECUTIVE" && <label className="text-sm sm:col-span-2">Head of Department (HOD)<select name="hodUserId" required value={hodUserId} onChange={(e) => setHodUserId(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3"><option value="">Select your HOD</option>{hods.map((hod) => <option value={hod.id} key={hod.id}>{hod.name}</option>)}</select>{hods.length === 0 && <span className="mt-2 block text-sm text-[#8b4b35]">No active HOD is available for your department. Contact HR before submitting.</span>}</label>}
       <DateField name="startDate" label="From" /><DateField name="endDate" label="To" /><DateField name="resumptionDate" label="Resumption date" />
       <label className="text-sm">Days requested<input name="daysRequested" required type="number" min="0.5" step="0.5" max="366" className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
       {["ANNUAL", "STUDY", "OTHER"].includes(category) && <p className="text-xs text-[#718079] sm:col-span-2">Your balance is entered and verified by HR from Belina; no entitlement or working-day calculation is assumed by this system.</p>}
@@ -458,7 +470,7 @@ function LeaveApplicationForm({ user, onCancel, onCreated }: { user: User; onCan
     </div></div>
     <label className="flex items-start gap-3 text-sm"><input name="employeeDeclaration" value="true" required type="checkbox" className="mt-1 accent-[#155e54]" /><span>I declare that the information provided is true and complete. This submission is my electronic acknowledgement.</span></label>
     {error && <p role="alert" className="text-sm text-[#8b4b35]">{error}</p>}
-    <div className="flex flex-col-reverse gap-3 border-t border-[#edf1ef] pt-5 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="w-full rounded-lg border border-[#dce5e1] px-5 py-3 text-sm font-semibold sm:w-auto">Cancel</button><button disabled={busy} className="w-full rounded-lg bg-[#155e54] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">{busy ? "Submitting…" : "Submit application"}</button></div>
+    <div className="flex flex-col-reverse gap-3 border-t border-[#edf1ef] pt-5 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="w-full rounded-lg border border-[#dce5e1] px-5 py-3 text-sm font-semibold sm:w-auto">Cancel</button><button disabled={busy || (user.employeeCategory === "NON_EXECUTIVE" && hods.length === 0)} className="w-full rounded-lg bg-[#155e54] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">{busy ? "Submitting…" : "Submit application"}</button></div>
   </form>;
 }
 
@@ -489,7 +501,7 @@ function ApplicationDetails({ application, timeline, user, busy, onClose, onDeci
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e7ece9] bg-white px-5 py-4"><div><div className="text-xs text-[#718079]">{application.reference}</div><h2 className="text-xl font-bold">{categoryLabels[application.leaveCategory] || application.leaveCategory}</h2></div><div className="no-print flex gap-2"><button onClick={() => window.print()} aria-label="Print application" className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e1]"><Printer size={17} /></button><button onClick={onClose} aria-label="Close details" className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e1]"><X size={17} /></button></div></header>
       <div className="space-y-6 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-[#e7f1ee] px-3 py-1 text-sm font-semibold text-[#155e54]">{statusLabels[application.status] || application.status}</span><span className="text-xs text-[#718079]">Created {formatDate(application.createdAt)}</span></div>
-        <section><h3 className="mb-3 font-bold">Employee</h3><div className="grid gap-3 sm:grid-cols-2"><Info label="Name" value={application.employeeName} /><Info label="Employee no." value={application.employeeNo} /><Info label="Email" value={application.employeeEmail} /><Info label="Department" value={application.departmentName || "Not assigned"} /><Info label="Designation" value={application.jobTitle || "Not recorded"} /><Info label="Work location" value={application.workLocation || "Not recorded"} /></div></section>
+        <section><h3 className="mb-3 font-bold">Employee</h3><div className="grid gap-3 sm:grid-cols-2"><Info label="Name" value={application.employeeName} /><Info label="Employee no." value={application.employeeNo} /><Info label="Email" value={application.employeeEmail} /><Info label="Department" value={application.departmentName || "Not assigned"} /><Info label="Assigned HOD" value={application.hodName || (application.employeeCategory === "EXECUTIVE_MANAGEMENT" ? "Not required" : "Not assigned")} /><Info label="Designation" value={application.jobTitle || "Not recorded"} /><Info label="Work location" value={application.workLocation || "Not recorded"} /></div></section>
         <section><h3 className="mb-3 font-bold">Request</h3><div className="grid gap-3 sm:grid-cols-2"><Info label="Leave dates" value={`${formatDate(application.startDate)} – ${formatDate(application.endDate)}`} /><Info label="Resumption" value={formatDate(application.resumptionDate)} /><Info label="Days requested" value={String(application.daysRequested)} /><Info label="Balance before" value={application.balanceBefore == null ? "Verify with Belina" : `${application.balanceBefore} days`} /><Info label="Projected balance" value={application.projectedBalance == null ? "Not calculated" : `${application.projectedBalance} days`} /></div>{application.reason && <p className="mt-3 whitespace-pre-wrap text-sm"><b>Reason:</b> {application.reason}</p>}{application.contactAddress && <p className="mt-2 text-sm"><b>Contact while on leave:</b> {application.contactAddress} {application.contactNumber}</p>}</section>
         {application.hasAttachment && application.attachmentId && <a className="no-print inline-flex items-center gap-2 rounded-lg border border-[#dce5e1] px-4 py-2 text-sm font-semibold text-[#155e54]" href={`/api/files/${application.attachmentId}`}><Download size={16} /> Download supporting document</a>}
         <section><h3 className="mb-3 font-bold">Audit trail</h3><ol className="space-y-3 border-l-2 border-[#dce5e1] pl-4">{timeline.map((item, index) => <li key={`${item.createdAt}-${index}`} className="relative"><span className="absolute -left-[22px] top-1 h-3 w-3 rounded-full bg-[#2f8979]" /><div className="text-sm font-semibold">{item.decision || item.action.replaceAll("_", " ")}</div><div className="text-xs text-[#718079]">{item.actorName} · {roleLabels[item.actorRole] || item.actorRole} · {formatDate(item.createdAt)}</div>{item.comments && <p className="mt-1 whitespace-pre-wrap text-sm">{item.comments}</p>}</li>)}</ol></section>

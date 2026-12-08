@@ -23,6 +23,8 @@ export async function GET(request: Request) {
       conditions.push(`a.applicant_id = $${values.length}`);
     } else if (user.role === "HOD") {
       if (!user.departmentId) return Response.json({ applications: [] });
+      values.push(user.id);
+      conditions.push(`a.hod_user_id = $${values.length}`);
       values.push(user.departmentId);
       conditions.push(`a.department_id = $${values.length} AND a.employee_category = 'NON_EXECUTIVE'`);
     } else if (user.role === "EXECUTIVE_CHAIRPERSON") {
@@ -45,7 +47,8 @@ export async function GET(request: Request) {
               a.days_requested AS "daysRequested", a.balance_before AS "balanceBefore",
               a.projected_balance AS "projectedBalance", a.reason, a.contact_address AS "contactAddress",
               a.contact_number AS "contactNumber", a.status, a.belina_reference AS "belinaReference",
-              a.created_at AS "createdAt", u.name AS "employeeName", u.employee_no AS "employeeNo",
+              a.created_at AS "createdAt", a.hod_user_id AS "hodUserId", h.name AS "hodName",
+              u.name AS "employeeName", u.employee_no AS "employeeNo",
               u.email AS "employeeEmail", u.job_title AS "jobTitle", u.national_id AS "nationalId",
               u.work_location AS "workLocation", d.name AS "departmentName",
               EXISTS (SELECT 1 FROM leave_attachments f WHERE f.application_id = a.id) AS "hasAttachment",
@@ -53,6 +56,7 @@ export async function GET(request: Request) {
          FROM leave_applications a
          JOIN users u ON u.id = a.applicant_id
          LEFT JOIN departments d ON d.id = a.department_id
+         LEFT JOIN users h ON h.id = a.hod_user_id
          ${where}
         ORDER BY a.created_at DESC LIMIT 200`,
       values,
@@ -70,6 +74,7 @@ export async function POST(request: Request) {
     const form = await request.formData();
     const parsed = applicationInput.safeParse({
       leaveCategory: form.get("leaveCategory"),
+      hodUserId: form.get("hodUserId") || undefined,
       startDate: form.get("startDate"),
       endDate: form.get("endDate"),
       resumptionDate: form.get("resumptionDate"),
@@ -105,12 +110,17 @@ export async function POST(request: Request) {
     const initialStatus = category === "EXECUTIVE_MANAGEMENT" ? "AWAITING_HR_REVIEW" : "AWAITING_HOD_RECOMMENDATION";
     const reference = `LV-${parsed.data.startDate.slice(0, 4)}-${randomBytes(4).toString("hex").toUpperCase()}`;
     const created = await transaction(async (client) => {
+      let selectedHod: { id: string; email: string } | null = null;
       if (category === "NON_EXECUTIVE") {
-        const hod = await client.query(
-          "SELECT 1 FROM users WHERE role = 'HOD' AND department_id = $1 AND active = true LIMIT 1",
-          [user.departmentId],
+        if (!parsed.data.hodUserId) throw new HttpError(400, "Select your HOD before submitting the application.");
+        if (!user.departmentId) throw new HttpError(409, "Your account is not assigned to a department. Contact HR.");
+        const hod = await client.query<{ id: string; email: string }>(
+          `SELECT id, email FROM users
+            WHERE id = $1 AND role = 'HOD' AND department_id = $2 AND active = true`,
+          [parsed.data.hodUserId, user.departmentId],
         );
-        if (!user.departmentId || !hod.rowCount) throw new HttpError(409, "Your department does not have an active HOD configured. Contact HR.");
+        selectedHod = hod.rows[0] ?? null;
+        if (!selectedHod) throw new HttpError(409, "The selected HOD is no longer available for your department. Choose an active HOD.");
       }
 
       const year = Number(parsed.data.startDate.slice(0, 4));
@@ -123,13 +133,13 @@ export async function POST(request: Request) {
       const projected = balance !== null && tracksBalance ? balance - parsed.data.daysRequested : null;
       const { rows } = await client.query<{ id: string }>(
         `INSERT INTO leave_applications (
-           reference, applicant_id, department_id, employee_category, leave_category,
+           reference, applicant_id, department_id, hod_user_id, employee_category, leave_category,
            start_date, end_date, resumption_date, days_requested, balance_before,
            projected_balance, reason, contact_address, contact_number, status
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
          RETURNING id`,
         [
-          reference, user.id, user.departmentId, category, parsed.data.leaveCategory,
+          reference, user.id, user.departmentId, selectedHod?.id ?? null, category, parsed.data.leaveCategory,
           parsed.data.startDate, parsed.data.endDate, parsed.data.resumptionDate,
           parsed.data.daysRequested, tracksBalance ? balance : null, projected,
           parsed.data.reason, parsed.data.contactAddress, parsed.data.contactNumber, initialStatus,
@@ -139,7 +149,7 @@ export async function POST(request: Request) {
       await client.query(
         `INSERT INTO application_actions (application_id, actor_id, action, decision, metadata)
          VALUES ($1,$2,'SUBMITTED','SUBMITTED',$3)`,
-        [id, user.id, { employeeDeclaration: true }],
+        [id, user.id, { employeeDeclaration: true, hodUserId: selectedHod?.id ?? null }],
       );
       if (attachment) {
         await client.query(
@@ -148,18 +158,20 @@ export async function POST(request: Request) {
           [id, user.id, attachment.name, attachment.type, attachment.size, attachment.bytes],
         );
       }
-      const targets = category === "EXECUTIVE_MANAGEMENT"
-        ? await client.query<{ email: string }>("SELECT email FROM users WHERE role = 'HR' AND active = true")
-        : await client.query<{ email: string }>(
-          "SELECT email FROM users WHERE role = 'HOD' AND department_id = $1 AND active = true",
-          [user.departmentId],
-        );
-      if (category === "EXECUTIVE_MANAGEMENT" && !targets.rowCount) {
-        throw new HttpError(409, "No active HR account is configured to review executive applications. Contact HR administration.");
+      let recipientEmails: string[];
+      if (category === "EXECUTIVE_MANAGEMENT") {
+        const targets = await client.query<{ email: string }>("SELECT email FROM users WHERE role = 'HR' AND active = true");
+        if (!targets.rowCount) {
+          throw new HttpError(409, "No active HR account is configured to review executive applications. Contact HR administration.");
+        }
+        recipientEmails = targets.rows.map((row) => row.email);
+      } else {
+        if (!selectedHod) throw new HttpError(409, "Select an active HOD before submitting the application.");
+        recipientEmails = [selectedHod.email];
       }
       await queueEmails(
         client,
-        targets.rows.map((row) => row.email),
+        recipientEmails,
         `Leave application ${reference} requires review`,
         `${user.name} submitted ${parsed.data.leaveCategory} leave for ${parsed.data.startDate} through ${parsed.data.endDate}. Sign in to review application ${reference}.`,
       );

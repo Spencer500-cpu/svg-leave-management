@@ -15,9 +15,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const next = await transaction(async (client) => {
       const selected = await client.query<{
         id: string; applicant_id: string; employee_category: "NON_EXECUTIVE" | "EXECUTIVE_MANAGEMENT";
-        department_id: string | null; status: string; reference: string; employee_name: string; email: string;
+        department_id: string | null; hod_user_id: string | null; status: string;
+        reference: string; employee_name: string; email: string;
       }>(
-        `SELECT a.id, a.applicant_id, a.employee_category, a.department_id, a.status, a.reference,
+        `SELECT a.id, a.applicant_id, a.employee_category, a.department_id, a.hod_user_id,
+                a.status, a.reference,
                 u.name AS employee_name, u.email
            FROM leave_applications a JOIN users u ON u.id = a.applicant_id
           WHERE a.id = $1 FOR UPDATE OF a`,
@@ -28,9 +30,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 
       if (user.role === "HOD" &&
           (application.employee_category !== "NON_EXECUTIVE" ||
+           application.hod_user_id !== user.id ||
            application.department_id !== user.departmentId ||
            application.status !== "AWAITING_HOD_RECOMMENDATION")) {
-        throw new HttpError(403, "This application is not assigned to your department for recommendation.");
+        throw new HttpError(403, "This application is not assigned to you for recommendation.");
       }
       if (user.role === "HR") {
         const mayReviewEmployee = application.employee_category === "NON_EXECUTIVE" &&
@@ -111,12 +114,14 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
               a.created_at AS "createdAt", u.name AS "employeeName", u.employee_no AS "employeeNo",
               u.email AS "employeeEmail", u.job_title AS "jobTitle", u.national_id AS "nationalId",
               u.work_location AS "workLocation", d.name AS "departmentName",
-              a.department_id AS "departmentId",
+              a.department_id AS "departmentId", a.hod_user_id AS "hodUserId",
+              h.name AS "hodName",
               EXISTS (SELECT 1 FROM leave_attachments f WHERE f.application_id = a.id) AS "hasAttachment",
               (SELECT f.id FROM leave_attachments f WHERE f.application_id = a.id LIMIT 1) AS "attachmentId"
          FROM leave_applications a
          JOIN users u ON u.id = a.applicant_id
          LEFT JOIN departments d ON d.id = a.department_id
+         LEFT JOIN users h ON h.id = a.hod_user_id
         WHERE a.id = $1`,
       [id],
     );
@@ -124,7 +129,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (!application) throw new HttpError(404, "Application not found.");
     const allowed = user.role === "HR" ||
       (user.role === "EMPLOYEE" && application.employeeNo === user.employeeNo) ||
-      (user.role === "HOD" && user.departmentId && application.departmentId === user.departmentId) ||
+      (user.role === "HOD" && user.departmentId && application.departmentId === user.departmentId && application.hodUserId === user.id) ||
       (user.role === "EXECUTIVE_CHAIRPERSON" && application.employeeCategory === "EXECUTIVE_MANAGEMENT");
     if (!allowed) throw new HttpError(403, "You do not have access to this application.");
     const actions = await query(

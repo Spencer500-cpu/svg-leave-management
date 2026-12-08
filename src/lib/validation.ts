@@ -6,6 +6,7 @@ export const roleValues = ["EMPLOYEE", "HOD", "HR", "EXECUTIVE_CHAIRPERSON"] as 
 const date = z.iso.date();
 export const applicationInput = z.object({
   leaveCategory: z.enum(leaveCategories),
+  hodUserId: z.uuid().optional(),
   startDate: date,
   endDate: date,
   resumptionDate: date,
