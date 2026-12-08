@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bell, CalendarDays, ChevronRight, ClipboardList, Download, FileText,
@@ -207,17 +208,17 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-[#f4f7f6] text-[#17221f]">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-[#dfe7e3] bg-white md:flex">
-        <div className="flex h-20 items-center gap-3 px-6">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-[#155e54] text-sm font-bold text-white">SV</div>
-          <div><div className="text-sm font-bold tracking-wide">SWAN VALLEY</div><div className="text-xs text-[#718079]">Digital Leave</div></div>
+        <div className="flex h-24 flex-col items-start justify-center gap-1 px-5">
+          <Image src="/swan-valley-group-logo.png" alt="Swan Valley Group" width={1024} height={295} priority className="h-auto w-[216px]" />
+          <span className="pl-1 text-xs text-[#718079]">Digital Leave Management</span>
         </div>
         <nav className="mt-4 flex-1 space-y-1 px-3">
-          {nav.map((item) => <button key={item} onClick={() => setView(item)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm ${view === item ? "bg-[#e7f1ee] font-semibold text-[#155e54]" : "text-[#64736d] hover:bg-[#f5f8f7]"}`}>
+          {nav.map((item) => <button key={item} onClick={() => setView(item)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-sm ${view === item ? "bg-[#e5f4fa] font-semibold text-[#0077a8]" : "text-[#64736d] hover:bg-[#f5f8f7]"}`}>
             {item === "Dashboard" ? <LayoutDashboard size={18} /> : item === "Staff & balances" ? <Users size={18} /> : item.includes("balance") ? <CalendarDays size={18} /> : <ClipboardList size={18} />}{item}
           </button>)}
         </nav>
         <div className="border-t border-[#e7ece9] p-4">
-          <div className="mb-3 flex items-center gap-3 px-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-[#dbe8e4]"><UserRound size={17} /></div><div className="min-w-0"><div className="truncate text-sm font-semibold">{user.name}</div><div className="truncate text-xs text-[#718079]">{roleLabels[user.role]}</div></div></div>
+          <div className="mb-3 flex items-center gap-3 px-2"><div className="grid h-9 w-9 place-items-center rounded-full bg-[#d9eef7]"><UserRound size={17} /></div><div className="min-w-0"><div className="truncate text-sm font-semibold">{user.name}</div><div className="truncate text-xs text-[#718079]">{roleLabels[user.role]}</div></div></div>
           <button onClick={signOut} disabled={busy} className="flex w-full items-center gap-3 px-3 py-2 text-sm text-[#718079]"><LogOut size={17} /> Sign out</button>
         </div>
       </aside>
@@ -231,10 +232,10 @@ export default function Home() {
 
         <div className="mx-auto max-w-6xl p-4 sm:p-5 md:p-8">
           {error && <div role="alert" className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-[#efc8bc] bg-[#fff4f0] px-4 py-3 text-sm text-[#8b4b35]"><span>{error}</span><button aria-label="Dismiss error" onClick={() => setError("")}><X size={17} /></button></div>}
-          {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-[#b9d7cd] bg-[#edf7f3] px-4 py-3 text-sm text-[#155e54]"><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice("")}><X size={17} /></button></div>}
+          {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-[#b3dcea] bg-[#edf8fc] px-4 py-3 text-sm text-[#0077a8]"><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice("")}><X size={17} /></button></div>}
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div><div className="text-xs font-semibold uppercase tracking-[0.18em] text-[#718079]">{roleLabels[user.role]} portal</div><h1 className="mt-1 text-2xl font-bold">{view}</h1></div>
-            {user.role === "EMPLOYEE" && <button onClick={() => setView("New application")} className="flex items-center gap-2 rounded-lg bg-[#155e54] px-4 py-3 text-sm font-semibold text-white"><Plus size={18} /> Apply for leave</button>}
+            {user.role === "EMPLOYEE" && <button onClick={() => setView("New application")} className="flex items-center gap-2 rounded-lg bg-[#0077a8] px-4 py-3 text-sm font-semibold text-white"><Plus size={18} /> Apply for leave</button>}
           </div>
 
           {view === "New application" && <LeaveApplicationForm user={user} hods={hods} onCancel={() => setView("Dashboard")} onCreated={async () => { setView("My applications"); setNotice("Leave application submitted and routed to the correct reviewer."); await loadApplications(); }} />}
@@ -264,7 +265,7 @@ export default function Home() {
             type="button"
             aria-current={view === item ? "page" : undefined}
             onClick={() => setView(item)}
-            className={`flex min-w-0 min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-[0.65rem] leading-tight ${view === item ? "font-semibold text-[#155e54]" : "text-[#64736d]"}`}
+            className={`flex min-w-0 min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-[0.65rem] leading-tight ${view === item ? "font-semibold text-[#0077a8]" : "text-[#64736d]"}`}
           >
             <Icon size={18} aria-hidden="true" />
             <span className="break-words">{item}</span>
@@ -307,7 +308,7 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
     }
   }
   return <Centered><section className="w-full max-w-2xl rounded-2xl border border-[#dfe7e3] bg-white p-4 shadow-sm sm:p-8">
-    <div className="mb-7 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-[#155e54] font-bold text-white">SV</div><div><div className="text-sm font-bold tracking-wide">SWAN VALLEY</div><div className="text-xs text-[#718079]">Digital Leave Management</div></div></div>
+    <div className="mb-7"><Image src="/swan-valley-group-logo.png" alt="Swan Valley Group" width={1024} height={295} priority className="h-auto w-full max-w-[320px]" /><div className="mt-1 text-xs text-[#718079]">Digital Leave Management</div></div>
     {(!selectedRole || publicDemoMode) ? <>
       <h1 className="text-2xl font-bold">Who is signing in?</h1>
       <p className="mt-2 text-sm text-[#718079]">{publicDemoMode ? "Select your role to enter the public demo." : "Choose your role to continue with your work account."}</p>
@@ -319,9 +320,9 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
           type="button"
           onClick={() => { void chooseRole(role); }}
           disabled={busy}
-          className="flex min-h-24 items-center gap-4 rounded-xl border border-[#dce5e1] p-4 text-left transition hover:border-[#155e54] hover:bg-[#f4f8f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e54] disabled:cursor-wait disabled:opacity-60"
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-[#dce5e1] p-4 text-left transition hover:border-[#0077a8] hover:bg-[#f1f9fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0077a8] disabled:cursor-wait disabled:opacity-60"
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#e7f1ee] text-[#155e54]"><Icon size={20} /></span>
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#e5f4fa] text-[#0077a8]"><Icon size={20} /></span>
           <span className="min-w-0 flex-1"><span className="block font-semibold">{busy && selectedRole === role ? "Entering…" : title}</span><span className="mt-1 block text-sm text-[#718079]">{description}</span></span>
           <ChevronRight size={18} className="shrink-0 text-[#718079]" />
         </button>)}
@@ -342,13 +343,13 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
         setBusy(false);
       }
     }}>
-      <button type="button" onClick={() => { setSelectedRole(null); setPassword(""); setError(""); }} className="mb-5 text-sm font-medium text-[#155e54] hover:underline">← Choose a different role</button>
+      <button type="button" onClick={() => { setSelectedRole(null); setPassword(""); setError(""); }} className="mb-5 text-sm font-medium text-[#0077a8] hover:underline">← Choose a different role</button>
       <h1 className="text-2xl font-bold">Sign in as {selectedOption?.title}</h1>
       <p className="mt-2 text-sm text-[#718079]">Use your registered work email and password.</p>
       {error && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{error}</p>}
       <label className="mt-5 block text-sm font-medium">Work email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
       <label className="mt-4 block text-sm font-medium">Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
-      <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#155e54] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Signing in…" : "Sign in securely"}</button>
+      <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#0077a8] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Signing in…" : "Sign in securely"}</button>
     </form>}
   </section></Centered>;
 }
@@ -364,11 +365,11 @@ function PasswordScreen({ user, onChanged }: { user: User; onChanged: () => Prom
     catch (issue) { setError(issue instanceof Error ? issue.message : "Could not update password."); }
     finally { setBusy(false); }
   }} className="w-full max-w-md rounded-2xl border border-[#dfe7e3] bg-white p-4 sm:p-8">
-    <ShieldCheck className="mb-4 text-[#155e54]" size={28} /><h1 className="text-2xl font-bold">Set your password</h1><p className="mt-2 text-sm text-[#718079]">Welcome, {user.name}. Change your temporary password to continue.</p>
+    <ShieldCheck className="mb-4 text-[#0077a8]" size={28} /><h1 className="text-2xl font-bold">Set your password</h1><p className="mt-2 text-sm text-[#718079]">Welcome, {user.name}. Change your temporary password to continue.</p>
     {error && <p role="alert" className="mt-4 text-sm text-[#8b4b35]">{error}</p>}
     <label className="mt-5 block text-sm">Temporary password<input required type="password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
     <label className="mt-4 block text-sm">New password (at least 12 characters)<input required minLength={12} type="password" value={newPassword} onChange={(e) => setNext(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
-    <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#155e54] py-3 font-semibold text-white">{busy ? "Updating…" : "Change password"}</button>
+    <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#0077a8] py-3 font-semibold text-white">{busy ? "Updating…" : "Change password"}</button>
   </form></Centered>;
 }
 
@@ -391,7 +392,7 @@ function Dashboard({ user, applications, balances, summary, onOpen, onNavigate }
     </div>
     {user.role === "HR" && summary && <div className="mt-5 grid gap-3 md:grid-cols-2">
       <div className="rounded-xl border border-[#ead8b9] bg-[#fff9ed] p-4 text-sm text-[#785c31]"><b>Belina integration is not configured.</b> {summary.belinaMessage}</div>
-      <div className={`rounded-xl border p-4 text-sm ${summary.notificationsConfigured ? "border-[#b9d7cd] bg-[#edf7f3] text-[#155e54]" : "border-[#ead8b9] bg-[#fff9ed] text-[#785c31]"}`}><b>Email notifications {summary.notificationsConfigured ? "configured" : "not configured"}.</b> {String(summary.pendingEmails || 0)} queued.</div>
+      <div className={`rounded-xl border p-4 text-sm ${summary.notificationsConfigured ? "border-[#b3dcea] bg-[#edf8fc] text-[#0077a8]" : "border-[#ead8b9] bg-[#fff9ed] text-[#785c31]"}`}><b>Email notifications {summary.notificationsConfigured ? "configured" : "not configured"}.</b> {String(summary.pendingEmails || 0)} queued.</div>
     </div>}
     <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
       <ApplicationList applications={tasks.slice(0, 8)} user={user} search="" setSearch={() => undefined} statusFilter="" setStatusFilter={() => undefined} onOpen={onOpen} compact />
@@ -401,7 +402,7 @@ function Dashboard({ user, applications, balances, summary, onOpen, onNavigate }
 }
 
 function StatCard({ label, value, unit, tone }: { label: string; value: string; unit: string; tone: string }) {
-  const colors: Record<string, string> = { green: "bg-[#e7f1ee] text-[#155e54]", amber: "bg-[#fff1df] text-[#9a6527]", blue: "bg-[#e8eef8] text-[#4d6587]" };
+  const colors: Record<string, string> = { green: "bg-[#e5f4fa] text-[#0077a8]", amber: "bg-[#fff1df] text-[#9a6527]", blue: "bg-[#e8eef8] text-[#4d6587]" };
   return <div className="rounded-xl border border-[#dfe7e3] bg-white p-5"><div className={`grid h-10 w-10 place-items-center rounded-lg ${colors[tone]}`}><CalendarDays size={20} /></div><div className="mt-5 text-sm text-[#718079]">{label}</div><div className="mt-1 text-2xl font-bold">{value}<span className="ml-1 text-xs font-normal text-[#718079]">{unit}</span></div></div>;
 }
 
@@ -415,8 +416,8 @@ function ApplicationList({ applications, user, search, setSearch, statusFilter, 
       {showSearch && <div className="flex w-full flex-wrap gap-2 sm:w-auto"><label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#dce5e1] px-3 sm:flex-none"><Search size={15} /><input value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 w-full py-2 text-sm outline-none sm:w-36" placeholder="Search records" /></label><select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-w-0 max-w-full flex-1 rounded-lg border border-[#dce5e1] px-3 py-2 text-sm sm:flex-none"><option value="">All statuses</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
     </div>
     {applications.length ? <div className="divide-y divide-[#edf1ef]">{applications.map((app) => <button key={app.id} onClick={() => onOpen(app)} className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#fafcfb]">
-      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#edf3f1] text-[#155e54]"><FileText size={18} /></div>
-      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-sm">{user.role === "EMPLOYEE" ? app.reference : app.employeeName}</b>{user.role !== "EMPLOYEE" && <span className="text-xs text-[#718079]">{app.reference}</span>}</div><div className="mt-1 text-xs text-[#718079]">{categoryLabels[app.leaveCategory] || app.leaveCategory} · {formatDate(app.startDate)} – {formatDate(app.endDate)} · {app.daysRequested} days</div><div className="mt-1 text-xs font-medium text-[#155e54]">{statusLabels[app.status] || app.status.replaceAll("_", " ")}</div></div>
+      <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#eaf6fa] text-[#0077a8]"><FileText size={18} /></div>
+      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-x-2 gap-y-1"><b className="text-sm">{user.role === "EMPLOYEE" ? app.reference : app.employeeName}</b>{user.role !== "EMPLOYEE" && <span className="text-xs text-[#718079]">{app.reference}</span>}</div><div className="mt-1 text-xs text-[#718079]">{categoryLabels[app.leaveCategory] || app.leaveCategory} · {formatDate(app.startDate)} – {formatDate(app.endDate)} · {app.daysRequested} days</div><div className="mt-1 text-xs font-medium text-[#0077a8]">{statusLabels[app.status] || app.status.replaceAll("_", " ")}</div></div>
       {app.hasAttachment && <span title="Supporting document attached"><Download size={16} className="text-[#718079]" /></span>}<ChevronRight size={18} className="shrink-0 text-[#a1aca7]" />
     </button>)}</div> : <div className="px-5 py-10 text-center text-sm text-[#718079]">No applications found.</div>}
   </section>;
@@ -427,7 +428,7 @@ function CalendarCard({ onApply }: { onApply: () => void }) {
   const start = new Date(today.getFullYear(), today.getMonth(), 1);
   const days = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const blanks = (start.getDay() + 6) % 7;
-  return <section className="rounded-xl border border-[#dfe7e3] bg-white p-5"><h2 className="font-bold">{today.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h2><div className="mt-5 grid grid-cols-7 gap-1 text-center text-xs">{["M","T","W","T","F","S","S"].map((day, i) => <b key={`d-${i}`} className="pb-2 text-[#718079]">{day}</b>)}{Array.from({ length: blanks }, (_, i) => <span key={`b-${i}`} />)}{Array.from({ length: days }, (_, i) => i + 1).map((day) => <span key={day} className={`grid aspect-square place-items-center rounded-md ${day === today.getDate() ? "bg-[#155e54] font-bold text-white" : ""}`}>{day}</span>)}</div><button onClick={onApply} className="mt-5 w-full rounded-lg border border-[#dce5e1] py-3 text-sm font-semibold text-[#155e54]">Apply for leave</button></section>;
+  return <section className="rounded-xl border border-[#dfe7e3] bg-white p-5"><h2 className="font-bold">{today.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h2><div className="mt-5 grid grid-cols-7 gap-1 text-center text-xs">{["M","T","W","T","F","S","S"].map((day, i) => <b key={`d-${i}`} className="pb-2 text-[#718079]">{day}</b>)}{Array.from({ length: blanks }, (_, i) => <span key={`b-${i}`} />)}{Array.from({ length: days }, (_, i) => i + 1).map((day) => <span key={day} className={`grid aspect-square place-items-center rounded-md ${day === today.getDate() ? "bg-[#0077a8] font-bold text-white" : ""}`}>{day}</span>)}</div><button onClick={onApply} className="mt-5 w-full rounded-lg border border-[#dce5e1] py-3 text-sm font-semibold text-[#0077a8]">Apply for leave</button></section>;
 }
 
 function QuickLinks({ role, onNavigate }: { role: Role; onNavigate: (view: string) => void }) {
@@ -468,9 +469,9 @@ function LeaveApplicationForm({ user, hods, onCancel, onCreated }: { user: User;
       <label className="text-sm">Contact number<input name="contactNumber" className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
       <label className="text-sm sm:col-span-2">Supporting document (PDF, JPEG or PNG; max 4 MB)<input name="supportingDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" className="mt-2 block w-full rounded-lg border border-dashed border-[#dce5e1] p-3 text-sm" /></label>
     </div></div>
-    <label className="flex items-start gap-3 text-sm"><input name="employeeDeclaration" value="true" required type="checkbox" className="mt-1 accent-[#155e54]" /><span>I declare that the information provided is true and complete. This submission is my electronic acknowledgement.</span></label>
+    <label className="flex items-start gap-3 text-sm"><input name="employeeDeclaration" value="true" required type="checkbox" className="mt-1 accent-[#0077a8]" /><span>I declare that the information provided is true and complete. This submission is my electronic acknowledgement.</span></label>
     {error && <p role="alert" className="text-sm text-[#8b4b35]">{error}</p>}
-    <div className="flex flex-col-reverse gap-3 border-t border-[#edf1ef] pt-5 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="w-full rounded-lg border border-[#dce5e1] px-5 py-3 text-sm font-semibold sm:w-auto">Cancel</button><button disabled={busy || (user.employeeCategory === "NON_EXECUTIVE" && hods.length === 0)} className="w-full rounded-lg bg-[#155e54] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">{busy ? "Submitting…" : "Submit application"}</button></div>
+    <div className="flex flex-col-reverse gap-3 border-t border-[#edf1ef] pt-5 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="w-full rounded-lg border border-[#dce5e1] px-5 py-3 text-sm font-semibold sm:w-auto">Cancel</button><button disabled={busy || (user.employeeCategory === "NON_EXECUTIVE" && hods.length === 0)} className="w-full rounded-lg bg-[#0077a8] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">{busy ? "Submitting…" : "Submit application"}</button></div>
   </form>;
 }
 
@@ -500,15 +501,15 @@ function ApplicationDetails({ application, timeline, user, busy, onClose, onDeci
     <div className="print-panel max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl md:rounded-2xl">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#e7ece9] bg-white px-5 py-4"><div><div className="text-xs text-[#718079]">{application.reference}</div><h2 className="text-xl font-bold">{categoryLabels[application.leaveCategory] || application.leaveCategory}</h2></div><div className="no-print flex gap-2"><button onClick={() => window.print()} aria-label="Print application" className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e1]"><Printer size={17} /></button><button onClick={onClose} aria-label="Close details" className="grid h-9 w-9 place-items-center rounded-lg border border-[#dce5e1]"><X size={17} /></button></div></header>
       <div className="space-y-6 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-[#e7f1ee] px-3 py-1 text-sm font-semibold text-[#155e54]">{statusLabels[application.status] || application.status}</span><span className="text-xs text-[#718079]">Created {formatDate(application.createdAt)}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><span className="rounded-full bg-[#e5f4fa] px-3 py-1 text-sm font-semibold text-[#0077a8]">{statusLabels[application.status] || application.status}</span><span className="text-xs text-[#718079]">Created {formatDate(application.createdAt)}</span></div>
         <section><h3 className="mb-3 font-bold">Employee</h3><div className="grid gap-3 sm:grid-cols-2"><Info label="Name" value={application.employeeName} /><Info label="Employee no." value={application.employeeNo} /><Info label="Email" value={application.employeeEmail} /><Info label="Department" value={application.departmentName || "Not assigned"} /><Info label="Assigned HOD" value={application.hodName || (application.employeeCategory === "EXECUTIVE_MANAGEMENT" ? "Not required" : "Not assigned")} /><Info label="Designation" value={application.jobTitle || "Not recorded"} /><Info label="Work location" value={application.workLocation || "Not recorded"} /></div></section>
         <section><h3 className="mb-3 font-bold">Request</h3><div className="grid gap-3 sm:grid-cols-2"><Info label="Leave dates" value={`${formatDate(application.startDate)} – ${formatDate(application.endDate)}`} /><Info label="Resumption" value={formatDate(application.resumptionDate)} /><Info label="Days requested" value={String(application.daysRequested)} /><Info label="Balance before" value={application.balanceBefore == null ? "Verify with Belina" : `${application.balanceBefore} days`} /><Info label="Projected balance" value={application.projectedBalance == null ? "Not calculated" : `${application.projectedBalance} days`} /></div>{application.reason && <p className="mt-3 whitespace-pre-wrap text-sm"><b>Reason:</b> {application.reason}</p>}{application.contactAddress && <p className="mt-2 text-sm"><b>Contact while on leave:</b> {application.contactAddress} {application.contactNumber}</p>}</section>
-        {application.hasAttachment && application.attachmentId && <a className="no-print inline-flex items-center gap-2 rounded-lg border border-[#dce5e1] px-4 py-2 text-sm font-semibold text-[#155e54]" href={`/api/files/${application.attachmentId}`}><Download size={16} /> Download supporting document</a>}
-        <section><h3 className="mb-3 font-bold">Audit trail</h3><ol className="space-y-3 border-l-2 border-[#dce5e1] pl-4">{timeline.map((item, index) => <li key={`${item.createdAt}-${index}`} className="relative"><span className="absolute -left-[22px] top-1 h-3 w-3 rounded-full bg-[#2f8979]" /><div className="text-sm font-semibold">{item.decision || item.action.replaceAll("_", " ")}</div><div className="text-xs text-[#718079]">{item.actorName} · {roleLabels[item.actorRole] || item.actorRole} · {formatDate(item.createdAt)}</div>{item.comments && <p className="mt-1 whitespace-pre-wrap text-sm">{item.comments}</p>}</li>)}</ol></section>
+        {application.hasAttachment && application.attachmentId && <a className="no-print inline-flex items-center gap-2 rounded-lg border border-[#dce5e1] px-4 py-2 text-sm font-semibold text-[#0077a8]" href={`/api/files/${application.attachmentId}`}><Download size={16} /> Download supporting document</a>}
+        <section><h3 className="mb-3 font-bold">Audit trail</h3><ol className="space-y-3 border-l-2 border-[#dce5e1] pl-4">{timeline.map((item, index) => <li key={`${item.createdAt}-${index}`} className="relative"><span className="absolute -left-[22px] top-1 h-3 w-3 rounded-full bg-[#0077a8]" /><div className="text-sm font-semibold">{item.decision || item.action.replaceAll("_", " ")}</div><div className="text-xs text-[#718079]">{item.actorName} · {roleLabels[item.actorRole] || item.actorRole} · {formatDate(item.createdAt)}</div>{item.comments && <p className="mt-1 whitespace-pre-wrap text-sm">{item.comments}</p>}</li>)}</ol></section>
         {actions.length > 0 && <section className="no-print rounded-xl border border-[#dfe7e3] bg-[#f8faf9] p-4"><h3 className="font-bold">Record your decision</h3>
           {actions.some(([action]) => ["NOT_RECOMMEND", "HR_DECLINE", "EXECUTIVE_DECLINE"].includes(action)) && <label className="mt-3 block text-sm">Comments {actions.some(([action]) => ["NOT_RECOMMEND", "HR_DECLINE", "EXECUTIVE_DECLINE"].includes(action)) && <span className="text-[#b74e37]">(required for decline)</span>}<textarea value={comments} onChange={(e) => setComments(e.target.value)} rows={3} className="mt-2 w-full rounded-lg border border-[#dce5e1] bg-white px-3 py-3" /></label>}
           {application.status === "PENDING_HR_PROCESSING" && <label className="mt-3 block text-sm">Belina record/reference<input required value={reference} onChange={(e) => setReference(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] bg-white px-3 py-3" placeholder="Enter HR / payroll reference" /></label>}
-          <div className="mt-4 flex flex-wrap gap-2">{actions.map(([action, label, tone]) => <button key={action} disabled={busy || (["NOT_RECOMMEND", "HR_DECLINE", "EXECUTIVE_DECLINE"].includes(action) && !comments.trim()) || (action === "RECORD_IN_BELINA" && !reference.trim())} onClick={() => onDecision(action, comments, reference)} className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${tone === "danger" ? "border border-[#e5b7a9] text-[#9d4933]" : "bg-[#155e54] text-white"}`}>{label}</button>)}</div>
+          <div className="mt-4 flex flex-wrap gap-2">{actions.map(([action, label, tone]) => <button key={action} disabled={busy || (["NOT_RECOMMEND", "HR_DECLINE", "EXECUTIVE_DECLINE"].includes(action) && !comments.trim()) || (action === "RECORD_IN_BELINA" && !reference.trim())} onClick={() => onDecision(action, comments, reference)} className={`rounded-lg px-4 py-2 text-sm font-semibold disabled:opacity-50 ${tone === "danger" ? "border border-[#e5b7a9] text-[#9d4933]" : "bg-[#0077a8] text-white"}`}>{label}</button>)}</div>
         </section>}
       </div>
     </div>
@@ -544,8 +545,8 @@ function HRAdmin({ accounts, onCreated, onBalanceSaved }: {
         <label className="text-sm">Role<select name="role" className="mt-1 w-full rounded-lg border border-[#dce5e1] px-3 py-2"><option value="EMPLOYEE">Employee</option><option value="HOD">Head of Department</option><option value="HR">HR</option><option value="EXECUTIVE_CHAIRPERSON">Executive Chairperson</option></select></label>
         <label className="text-sm">Employee category<select name="employeeCategory" className="mt-1 w-full rounded-lg border border-[#dce5e1] px-3 py-2"><option value="NON_EXECUTIVE">Non-executive</option><option value="EXECUTIVE_MANAGEMENT">Executive Management</option></select></label>
       </div>
-      {error && <p role="alert" className="mt-3 text-sm text-[#8b4b35]">{error}</p>}{message && <p role="status" className="mt-3 text-sm text-[#155e54]">{message}</p>}
-      <button disabled={busy} className="mt-4 rounded-lg bg-[#155e54] px-4 py-2 text-sm font-semibold text-white">{busy ? "Creating…" : "Create account"}</button>
+      {error && <p role="alert" className="mt-3 text-sm text-[#8b4b35]">{error}</p>}{message && <p role="status" className="mt-3 text-sm text-[#0077a8]">{message}</p>}
+      <button disabled={busy} className="mt-4 rounded-lg bg-[#0077a8] px-4 py-2 text-sm font-semibold text-white">{busy ? "Creating…" : "Create account"}</button>
     </form>
 
     <form onSubmit={async (event) => {
@@ -560,7 +561,7 @@ function HRAdmin({ accounts, onCreated, onBalanceSaved }: {
       <label className="block text-sm">Employee<select required value={userId} onChange={(e) => setUserId(e.target.value)} className="mt-1 w-full rounded-lg border border-[#dce5e1] px-3 py-2"><option value="">Select employee</option>{accounts.map((account) => <option value={account.id} key={account.id}>{account.employeeNo} · {account.name}</option>)}</select></label>
       <div className="mt-3 grid gap-3 sm:grid-cols-2"><label className="text-sm">Leave category<select value={category} onChange={(e) => setCategory(e.target.value)} className="mt-1 w-full rounded-lg border border-[#dce5e1] px-3 py-2">{Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label className="text-sm">Days for {currentYear}<input required min="0" max="9999" step="0.5" type="number" value={balance} onChange={(e) => setBalance(e.target.value)} className="mt-1 w-full rounded-lg border border-[#dce5e1] px-3 py-2" /></label></div>
       <p className="mt-3 text-xs text-[#718079]">Enter a balance verified in Belina. Entitlements and calculations are not assumed by this system.</p>
-      <button disabled={busy || !userId} className="mt-4 rounded-lg bg-[#155e54] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save balance</button>
+      <button disabled={busy || !userId} className="mt-4 rounded-lg bg-[#0077a8] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save balance</button>
     </form>
 
     <section className="overflow-hidden rounded-xl border border-[#dfe7e3] bg-white lg:col-span-2"><div className="border-b border-[#edf1ef] px-5 py-4"><h2 className="font-bold">Employee directory</h2></div><div className="max-h-96 divide-y divide-[#edf1ef] overflow-auto">{accounts.map((account) => <div key={account.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm"><span className="min-w-0 break-all sm:break-normal"><b>{account.name}</b> · {account.employeeNo} · {account.email}</span><span className="text-[#718079]">{account.departmentName || "No department"} · {roleLabels[account.role]}</span></div>)}</div></section>
