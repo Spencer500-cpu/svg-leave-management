@@ -118,9 +118,27 @@ export default function Home() {
     setSummary({ ...summaryData.summary, notificationsConfigured: summaryData.notificationsConfigured, belinaMessage: summaryData.belina.message });
   }, [user]);
 
-  // Session bootstrap reads the server-issued cookie before rendering protected views.
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Fetching session state on mount is external synchronization.
-  useEffect(() => { void loadSession(); }, [loadSession]);
+  // Public demo visitors must choose a role each time they open the app.
+  useEffect(() => {
+    if (!publicDemoMode) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Fetching session state on mount is external synchronization.
+      void loadSession();
+      return;
+    }
+
+    let active = true;
+    void api("/api/auth/logout", { method: "POST" })
+      .then(() => {
+        if (active) return loadSession();
+      })
+      .catch((issue) => {
+        if (!active) return;
+        setError(issue instanceof Error ? `Could not reset the demo session: ${issue.message}` : "Could not reset the demo session.");
+        setUser(null);
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, [loadSession]);
   useEffect(() => {
     if (!user || user.mustChangePassword) return;
     // Data is fetched from the API when the authenticated user or filters change.
@@ -187,7 +205,7 @@ export default function Home() {
   }
 
   if (loading) return <Centered><p>Loading your secure leave portal…</p></Centered>;
-  if (!user) return <LoginScreen onSignedIn={async () => { setLoading(true); await loadSession(); }} />;
+  if (!user) return <LoginScreen initialError={error} onSignedIn={async () => { setError(""); setLoading(true); await loadSession(); }} />;
   if (user.mustChangePassword) return <PasswordScreen user={user} onChanged={async () => { setLoading(true); await loadSession(); }} />;
 
   const nav = user.role === "EMPLOYEE"
@@ -282,13 +300,14 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <main className="grid min-h-screen place-items-center bg-[#f4f7f6] p-4 text-[#17221f] sm:p-6">{children}</main>;
 }
 
-function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+function LoginScreen({ onSignedIn, initialError }: { onSignedIn: () => Promise<void>; initialError: string }) {
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
   const selectedOption = signInOptions.find((option) => option.role === selectedRole);
+  const displayedError = error || initialError;
   async function chooseRole(role: Role) {
     setSelectedRole(role);
     setError("");
@@ -313,7 +332,7 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
       <h1 className="text-2xl font-bold">Who is signing in?</h1>
       <p className="mt-2 text-sm text-[#718079]">{publicDemoMode ? "Select your role to enter the public demo." : "Choose your role to continue with your work account."}</p>
       {publicDemoMode && <p className="mt-4 rounded-lg bg-[#fff4dd] p-3 text-sm text-[#725016]">Demo only: use fictional information. Your changes are shared with other visitors and may be reset.</p>}
-      {publicDemoMode && error && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{error}</p>}
+      {publicDemoMode && displayedError && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{displayedError}</p>}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {signInOptions.map(({ role, title, description, Icon }) => <button
           key={role}
@@ -346,7 +365,7 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
       <button type="button" onClick={() => { setSelectedRole(null); setPassword(""); setError(""); }} className="mb-5 text-sm font-medium text-[#0077a8] hover:underline">← Choose a different role</button>
       <h1 className="text-2xl font-bold">Sign in as {selectedOption?.title}</h1>
       <p className="mt-2 text-sm text-[#718079]">Use your registered work email and password.</p>
-      {error && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{error}</p>}
+      {displayedError && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{displayedError}</p>}
       <label className="mt-5 block text-sm font-medium">Work email<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
       <label className="mt-4 block text-sm font-medium">Password<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
       <button disabled={busy} className="mt-6 w-full rounded-lg bg-[#0077a8] px-4 py-3 font-semibold text-white disabled:opacity-60">{busy ? "Signing in…" : "Sign in securely"}</button>
