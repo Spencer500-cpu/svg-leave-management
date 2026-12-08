@@ -4,11 +4,14 @@ import { Pool, type PoolClient, type QueryResultRow } from "pg";
 let pool: Pool | undefined;
 
 export function getPool(): Pool {
-  if (!process.env.DATABASE_URL) {
-    throw new Error("DATABASE_URL is not configured. Apply the database migration and configure a PostgreSQL connection.");
+  const demoMode = process.env.DEMO_MODE === "true";
+  const connectionString = demoMode ? process.env.DEMO_DATABASE_URL : process.env.DATABASE_URL;
+  if (!connectionString) {
+    const variable = demoMode ? "DEMO_DATABASE_URL" : "DATABASE_URL";
+    throw new Error(`${variable} is not configured. Apply the database migration and configure a PostgreSQL connection.`);
   }
   pool ??= new Pool({
-    connectionString: process.env.DATABASE_URL,
+    connectionString,
     ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
     max: 10,
     idleTimeoutMillis: 30_000,

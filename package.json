@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "node --test src/lib/*.test.mjs",
     "db:migrate": "node --env-file=.env.local scripts/migrate.mjs",
-    "db:create-hr": "node --env-file=.env.local scripts/create-hr.mjs"
+    "db:create-hr": "node --env-file=.env.local scripts/create-hr.mjs",
+    "db:seed-demo": "node --env-file=.env.local scripts/seed-demo.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.89.0",

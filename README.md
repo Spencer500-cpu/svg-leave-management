@@ -76,6 +76,9 @@ Keep `.env.local` private; `.env*` files are ignored by Git. Never use example c
 | `SMTP_USER` / `SMTP_PASSWORD` | If SMTP requires authentication | SMTP login credentials. |
 | `SMTP_FROM` | For email | Sender address displayed on notices. |
 | `HR_EMPLOYEE_NO`, `HR_NAME`, `HR_EMAIL`, `HR_PASSWORD`, `HR_DEPARTMENT` | Only for first HR setup | Initial HR account values used by `npm run db:create-hr`. |
+| `DEMO_MODE` | No | Server-side role-only demo access. Requires `DEMO_DATABASE_URL`; never point it at real records. |
+| `NEXT_PUBLIC_DEMO_MODE` | No | Shows passwordless role entry in the UI when set to `true`; set at build time with `DEMO_MODE`. |
+| `DEMO_DATABASE_URL` | Only for demo mode | Dedicated sandbox database. The app and migration/seed scripts use this instead of `DATABASE_URL` when demo mode is enabled. |
 
 If SMTP is not configured, notices remain in the database outbox. Email delivery currently runs during workflow actions rather than through a scheduled background worker; configure monitoring and a worker before relying on automatic retries at scale.
 
@@ -94,6 +97,19 @@ The test suite covers workflow state transitions. A live PostgreSQL service and 
 For Vercel, connect the GitHub repository and add `DATABASE_URL`, `DATABASE_SSL`, and any SMTP variables to the project’s environment-variable settings. Use a managed PostgreSQL database reachable from the deployment. Run `npm run db:migrate` against that database before serving the app, and provision the initial HR account with `npm run db:create-hr` using private environment values. Do not add production credentials to Git or the repository’s `.env.example`.
 
 The current application needs a production PostgreSQL database; a successful static build by itself does not make the database-backed workflows operational.
+
+### Public demo mode
+
+Role-only entry is available only for a public demo backed by fictional data. Create a separate sandbox database and set `DEMO_MODE=true`, `NEXT_PUBLIC_DEMO_MODE=true`, `DEMO_DATABASE_URL`, and `DATABASE_SSL=true` in the demo deployment. When `DEMO_MODE=true`, the server ignores `DATABASE_URL` and uses only `DEMO_DATABASE_URL`; if that dedicated URL is missing, database access fails closed. Never set `DEMO_DATABASE_URL` to a production database.
+
+Copy the sandbox connection string to `.env.local` with the same demo variables, then run:
+
+```sh
+npm run db:migrate
+npm run db:seed-demo
+```
+
+The seed creates one fictional account for each role and sample leave records. Visitors can select a role and enter without a password; their sessions expire after one hour. Public demo changes are shared and can be modified by any visitor, so use made-up information only and reset the sandbox when needed. Leave SMTP unset to prevent demo notifications from being sent. For a real production system, keep both demo flags disabled and use normal password sign-in.
 
 ## Belina integration status
 

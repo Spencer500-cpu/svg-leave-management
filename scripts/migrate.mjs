@@ -3,13 +3,15 @@ import { join } from "node:path";
 import pg from "pg";
 
 const { Pool } = pg;
-if (!process.env.DATABASE_URL) {
-  console.error("Set DATABASE_URL before applying migrations.");
+const demoMode = process.env.DEMO_MODE === "true";
+const connectionString = demoMode ? process.env.DEMO_DATABASE_URL : process.env.DATABASE_URL;
+if (!connectionString) {
+  console.error(`Set ${demoMode ? "DEMO_DATABASE_URL" : "DATABASE_URL"} before applying migrations.`);
   process.exit(1);
 }
 
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
   ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
 });
 

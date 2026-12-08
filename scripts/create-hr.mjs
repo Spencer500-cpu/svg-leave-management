@@ -2,6 +2,10 @@ import { randomBytes, scryptSync } from "node:crypto";
 import pg from "pg";
 
 const { Pool } = pg;
+if (process.env.DEMO_MODE === "true") {
+  console.error("Initial HR provisioning is disabled in demo mode. Use npm run db:seed-demo.");
+  process.exit(1);
+}
 const required = ["DATABASE_URL", "HR_EMPLOYEE_NO", "HR_NAME", "HR_EMAIL", "HR_PASSWORD", "HR_DEPARTMENT"];
 const missing = required.filter((key) => !process.env[key]);
 if (missing.length) {

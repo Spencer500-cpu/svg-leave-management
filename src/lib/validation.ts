@@ -25,6 +25,9 @@ export const loginInput = z.object({
   password: z.string().min(1).max(200),
   role: z.enum(roleValues),
 });
+export const demoLoginInput = z.object({
+  role: z.enum(roleValues),
+});
 
 export const passwordChangeInput = z.object({
   currentPassword: z.string().min(1).max(200),

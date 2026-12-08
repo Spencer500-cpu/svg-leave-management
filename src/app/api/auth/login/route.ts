@@ -9,6 +9,9 @@ import { loginInput } from "@/lib/validation";
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request);
+    if (process.env.DEMO_MODE === "true") {
+      throw new HttpError(403, "Password sign-in is disabled in demo mode. Choose a demo role instead.");
+    }
     const parsed = loginInput.safeParse(await requestJson(request));
     if (!parsed.success) throw new HttpError(400, "Enter a valid email address and password.");
     const email = parsed.data.email.toLowerCase().trim();

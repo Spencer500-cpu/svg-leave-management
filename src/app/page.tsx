@@ -39,6 +39,7 @@ const signInOptions = [
   { role: "EMPLOYEE", title: "EMPLOYEE", description: "Leave applications and balances", Icon: UserRound },
   { role: "HR", title: "HR", description: "Human Resources and leave records", Icon: ShieldCheck },
 ] satisfies Array<{ role: Role; title: string; description: string; Icon: typeof UserRound }>;
+const publicDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 const statusLabels: Record<string, string> = {
   AWAITING_HOD_RECOMMENDATION: "Awaiting HOD recommendation",
   HOD_RECOMMENDED: "HOD recommended · awaiting HR",
@@ -212,6 +213,7 @@ export default function Home() {
       </aside>
 
       <main className="md:ml-64">
+        {publicDemoMode && <div role="status" className="bg-[#fff4dd] px-5 py-3 text-center text-sm text-[#725016] md:px-8">Demo only: use fictional information. Changes are shared with other visitors and may be reset.</div>}
         <header className="sticky top-0 z-10 flex min-h-20 items-center justify-between border-b border-[#dfe7e3] bg-white px-5 py-3 md:px-8">
           <div><div className="text-lg font-bold">Welcome, {user.name.split(" ")[0]}</div><div className="text-xs text-[#718079]">{user.departmentName || roleLabels[user.role]}</div></div>
           <div className="flex items-center gap-2"><span className="hidden text-xs text-[#718079] sm:inline">{user.employeeNo}</span><button aria-label="Refresh dashboard" onClick={refresh} className="grid h-10 w-10 place-items-center rounded-lg border border-[#dce5e1]"><Bell size={18} /></button><button onClick={signOut} className="rounded-lg border border-[#dce5e1] px-3 py-2 text-sm md:hidden">Sign out</button></div>
@@ -250,23 +252,45 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const selectedOption = signInOptions.find((option) => option.role === selectedRole);
+  async function chooseRole(role: Role) {
+    setSelectedRole(role);
+    setError("");
+    if (!publicDemoMode) return;
+    setBusy(true);
+    try {
+      await api("/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+      });
+      await onSignedIn();
+    } catch (issue) {
+      setError(issue instanceof Error ? issue.message : "Could not enter the demo.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return <Centered><section className="w-full max-w-2xl rounded-2xl border border-[#dfe7e3] bg-white p-8 shadow-sm">
     <div className="mb-7 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-[#155e54] font-bold text-white">SV</div><div><div className="text-sm font-bold tracking-wide">SWAN VALLEY</div><div className="text-xs text-[#718079]">Digital Leave Management</div></div></div>
-    {!selectedRole ? <>
+    {(!selectedRole || publicDemoMode) ? <>
       <h1 className="text-2xl font-bold">Who is signing in?</h1>
-      <p className="mt-2 text-sm text-[#718079]">Choose your role to continue with your work account.</p>
+      <p className="mt-2 text-sm text-[#718079]">{publicDemoMode ? "Select your role to enter the public demo." : "Choose your role to continue with your work account."}</p>
+      {publicDemoMode && <p className="mt-4 rounded-lg bg-[#fff4dd] p-3 text-sm text-[#725016]">Demo only: use fictional information. Your changes are shared with other visitors and may be reset.</p>}
+      {publicDemoMode && error && <p role="alert" className="mt-4 rounded-lg bg-[#fff4f0] p-3 text-sm text-[#8b4b35]">{error}</p>}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {signInOptions.map(({ role, title, description, Icon }) => <button
           key={role}
           type="button"
-          onClick={() => { setSelectedRole(role); setError(""); }}
-          className="flex min-h-24 items-center gap-4 rounded-xl border border-[#dce5e1] p-4 text-left transition hover:border-[#155e54] hover:bg-[#f4f8f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e54]"
+          onClick={() => { void chooseRole(role); }}
+          disabled={busy}
+          className="flex min-h-24 items-center gap-4 rounded-xl border border-[#dce5e1] p-4 text-left transition hover:border-[#155e54] hover:bg-[#f4f8f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#155e54] disabled:cursor-wait disabled:opacity-60"
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#e7f1ee] text-[#155e54]"><Icon size={20} /></span>
-          <span className="min-w-0 flex-1"><span className="block font-semibold">{title}</span><span className="mt-1 block text-sm text-[#718079]">{description}</span></span>
+          <span className="min-w-0 flex-1"><span className="block font-semibold">{busy && selectedRole === role ? "Entering…" : title}</span><span className="mt-1 block text-sm text-[#718079]">{description}</span></span>
           <ChevronRight size={18} className="shrink-0 text-[#718079]" />
         </button>)}
       </div>
+      {!publicDemoMode && <p className="mt-5 text-sm text-[#718079]">Select a role, then sign in using your registered work account.</p>}
     </> : <form onSubmit={async (event) => {
       event.preventDefault(); setBusy(true); setError("");
       try {

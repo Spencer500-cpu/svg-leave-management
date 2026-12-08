@@ -26,9 +26,9 @@ export function getCookie(request: Request, name: string): string | null {
   return item ? decodeURIComponent(item.trim().slice(name.length + 1)) : null;
 }
 
-export async function createSession(userId: string) {
+export async function createSession(userId: string, lifetimeMs = SESSION_DAYS * 24 * 60 * 60 * 1000) {
   const token = randomBytes(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + lifetimeMs);
   await query("INSERT INTO sessions (user_id, token_hash, expires_at) VALUES ($1, $2, $3)", [userId, sha256(token), expiresAt]);
   return { token, expiresAt };
 }
