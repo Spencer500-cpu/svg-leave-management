@@ -212,14 +212,14 @@ export default function Home() {
         </div>
       </aside>
 
-      <main className="md:ml-64">
+      <main className="pb-28 md:ml-64 md:pb-0">
         {publicDemoMode && <div role="status" className="bg-[#fff4dd] px-5 py-3 text-center text-sm text-[#725016] md:px-8">Demo only: use fictional information. Changes are shared with other visitors and may be reset.</div>}
-        <header className="sticky top-0 z-10 flex min-h-20 items-center justify-between border-b border-[#dfe7e3] bg-white px-5 py-3 md:px-8">
-          <div><div className="text-lg font-bold">Welcome, {user.name.split(" ")[0]}</div><div className="text-xs text-[#718079]">{user.departmentName || roleLabels[user.role]}</div></div>
+        <header className="sticky top-0 z-10 flex min-h-20 items-center justify-between gap-3 border-b border-[#dfe7e3] bg-white px-4 py-3 sm:px-5 md:px-8">
+          <div className="min-w-0"><div className="max-w-[52vw] truncate text-lg font-bold sm:max-w-none">Welcome, {user.name.split(" ")[0]}</div><div className="max-w-[52vw] truncate text-xs text-[#718079] sm:max-w-none">{user.departmentName || roleLabels[user.role]}</div></div>
           <div className="flex items-center gap-2"><span className="hidden text-xs text-[#718079] sm:inline">{user.employeeNo}</span><button aria-label="Refresh dashboard" onClick={refresh} className="grid h-10 w-10 place-items-center rounded-lg border border-[#dce5e1]"><Bell size={18} /></button><button onClick={signOut} className="rounded-lg border border-[#dce5e1] px-3 py-2 text-sm md:hidden">Sign out</button></div>
         </header>
 
-        <div className="mx-auto max-w-6xl p-5 md:p-8">
+        <div className="mx-auto max-w-6xl p-4 sm:p-5 md:p-8">
           {error && <div role="alert" className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-[#efc8bc] bg-[#fff4f0] px-4 py-3 text-sm text-[#8b4b35]"><span>{error}</span><button aria-label="Dismiss error" onClick={() => setError("")}><X size={17} /></button></div>}
           {notice && <div role="status" className="mb-5 flex items-start justify-between gap-3 rounded-lg border border-[#b9d7cd] bg-[#edf7f3] px-4 py-3 text-sm text-[#155e54]"><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice("")}><X size={17} /></button></div>}
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
@@ -236,13 +236,39 @@ export default function Home() {
         </div>
       </main>
 
+      <nav
+        aria-label="Primary navigation"
+        className="mobile-navigation fixed inset-x-0 bottom-0 z-30 grid border-t border-[#dfe7e3] bg-white/95 px-2 pt-2 backdrop-blur md:hidden"
+        style={{ gridTemplateColumns: `repeat(${nav.length}, minmax(0, 1fr))` }}
+      >
+        {nav.map((item) => {
+          const Icon = item === "Dashboard"
+            ? LayoutDashboard
+            : item === "Staff & balances"
+              ? Users
+              : item.includes("balance")
+                ? CalendarDays
+                : ClipboardList;
+          return <button
+            key={item}
+            type="button"
+            aria-current={view === item ? "page" : undefined}
+            onClick={() => setView(item)}
+            className={`flex min-w-0 min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-center text-[0.65rem] leading-tight ${view === item ? "font-semibold text-[#155e54]" : "text-[#64736d]"}`}
+          >
+            <Icon size={18} aria-hidden="true" />
+            <span className="break-words">{item}</span>
+          </button>;
+        })}
+      </nav>
+
       {selected && <ApplicationDetails application={selected} timeline={timeline} user={user} busy={busy} onClose={() => setSelected(null)} onDecision={makeDecision} />}
     </div>
   );
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <main className="grid min-h-screen place-items-center bg-[#f4f7f6] p-6 text-[#17221f]">{children}</main>;
+  return <main className="grid min-h-screen place-items-center bg-[#f4f7f6] p-4 text-[#17221f] sm:p-6">{children}</main>;
 }
 
 function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
@@ -270,7 +296,7 @@ function LoginScreen({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
       setBusy(false);
     }
   }
-  return <Centered><section className="w-full max-w-2xl rounded-2xl border border-[#dfe7e3] bg-white p-8 shadow-sm">
+  return <Centered><section className="w-full max-w-2xl rounded-2xl border border-[#dfe7e3] bg-white p-4 shadow-sm sm:p-8">
     <div className="mb-7 flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-xl bg-[#155e54] font-bold text-white">SV</div><div><div className="text-sm font-bold tracking-wide">SWAN VALLEY</div><div className="text-xs text-[#718079]">Digital Leave Management</div></div></div>
     {(!selectedRole || publicDemoMode) ? <>
       <h1 className="text-2xl font-bold">Who is signing in?</h1>
@@ -327,7 +353,7 @@ function PasswordScreen({ user, onChanged }: { user: User; onChanged: () => Prom
     try { await api("/api/auth/password", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ currentPassword, newPassword }) }); await onChanged(); }
     catch (issue) { setError(issue instanceof Error ? issue.message : "Could not update password."); }
     finally { setBusy(false); }
-  }} className="w-full max-w-md rounded-2xl border border-[#dfe7e3] bg-white p-8">
+  }} className="w-full max-w-md rounded-2xl border border-[#dfe7e3] bg-white p-4 sm:p-8">
     <ShieldCheck className="mb-4 text-[#155e54]" size={28} /><h1 className="text-2xl font-bold">Set your password</h1><p className="mt-2 text-sm text-[#718079]">Welcome, {user.name}. Change your temporary password to continue.</p>
     {error && <p role="alert" className="mt-4 text-sm text-[#8b4b35]">{error}</p>}
     <label className="mt-5 block text-sm">Temporary password<input required type="password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} className="mt-2 w-full rounded-lg border border-[#dce5e1] px-3 py-3" /></label>
@@ -376,7 +402,7 @@ function ApplicationList({ applications, user, search, setSearch, statusFilter, 
   const showSearch = !compact && ["HR", "HOD"].includes(user.role);
   return <section className="overflow-hidden rounded-xl border border-[#dfe7e3] bg-white">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf1ef] px-5 py-4"><h2 className="font-bold">{compact ? "Recent applications" : "Leave applications"}</h2>
-      {showSearch && <div className="flex flex-wrap gap-2"><label className="flex items-center gap-2 rounded-lg border border-[#dce5e1] px-3"><Search size={15} /><input value={search} onChange={(e) => setSearch(e.target.value)} className="w-36 py-2 text-sm outline-none" placeholder="Search records" /></label><select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-lg border border-[#dce5e1] px-3 py-2 text-sm"><option value="">All statuses</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
+      {showSearch && <div className="flex w-full flex-wrap gap-2 sm:w-auto"><label className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#dce5e1] px-3 sm:flex-none"><Search size={15} /><input value={search} onChange={(e) => setSearch(e.target.value)} className="min-w-0 w-full py-2 text-sm outline-none sm:w-36" placeholder="Search records" /></label><select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="min-w-0 max-w-full flex-1 rounded-lg border border-[#dce5e1] px-3 py-2 text-sm sm:flex-none"><option value="">All statuses</option>{Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
     </div>
     {applications.length ? <div className="divide-y divide-[#edf1ef]">{applications.map((app) => <button key={app.id} onClick={() => onOpen(app)} className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-[#fafcfb]">
       <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#edf3f1] text-[#155e54]"><FileText size={18} /></div>
@@ -432,7 +458,7 @@ function LeaveApplicationForm({ user, onCancel, onCreated }: { user: User; onCan
     </div></div>
     <label className="flex items-start gap-3 text-sm"><input name="employeeDeclaration" value="true" required type="checkbox" className="mt-1 accent-[#155e54]" /><span>I declare that the information provided is true and complete. This submission is my electronic acknowledgement.</span></label>
     {error && <p role="alert" className="text-sm text-[#8b4b35]">{error}</p>}
-    <div className="flex justify-end gap-3 border-t border-[#edf1ef] pt-5"><button type="button" onClick={onCancel} className="rounded-lg border border-[#dce5e1] px-5 py-3 text-sm font-semibold">Cancel</button><button disabled={busy} className="rounded-lg bg-[#155e54] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Submitting…" : "Submit application"}</button></div>
+    <div className="flex flex-col-reverse gap-3 border-t border-[#edf1ef] pt-5 sm:flex-row sm:justify-end"><button type="button" onClick={onCancel} className="w-full rounded-lg border border-[#dce5e1] px-5 py-3 text-sm font-semibold sm:w-auto">Cancel</button><button disabled={busy} className="w-full rounded-lg bg-[#155e54] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:w-auto">{busy ? "Submitting…" : "Submit application"}</button></div>
   </form>;
 }
 
@@ -525,7 +551,7 @@ function HRAdmin({ accounts, onCreated, onBalanceSaved }: {
       <button disabled={busy || !userId} className="mt-4 rounded-lg bg-[#155e54] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Save balance</button>
     </form>
 
-    <section className="overflow-hidden rounded-xl border border-[#dfe7e3] bg-white lg:col-span-2"><div className="border-b border-[#edf1ef] px-5 py-4"><h2 className="font-bold">Employee directory</h2></div><div className="max-h-96 divide-y divide-[#edf1ef] overflow-auto">{accounts.map((account) => <div key={account.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm"><span><b>{account.name}</b> · {account.employeeNo} · {account.email}</span><span className="text-[#718079]">{account.departmentName || "No department"} · {roleLabels[account.role]}</span></div>)}</div></section>
+    <section className="overflow-hidden rounded-xl border border-[#dfe7e3] bg-white lg:col-span-2"><div className="border-b border-[#edf1ef] px-5 py-4"><h2 className="font-bold">Employee directory</h2></div><div className="max-h-96 divide-y divide-[#edf1ef] overflow-auto">{accounts.map((account) => <div key={account.id} className="flex flex-wrap justify-between gap-2 px-5 py-3 text-sm"><span className="min-w-0 break-all sm:break-normal"><b>{account.name}</b> · {account.employeeNo} · {account.email}</span><span className="text-[#718079]">{account.departmentName || "No department"} · {roleLabels[account.role]}</span></div>)}</div></section>
   </div>;
 }
 

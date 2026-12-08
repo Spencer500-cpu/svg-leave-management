@@ -21,6 +21,10 @@ body {
 
 * { box-sizing: border-box; }
 
+.mobile-navigation {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
 @media print {
   body * { visibility: hidden !important; }
   .print-backdrop { position: static !important; background: #fff !important; }
